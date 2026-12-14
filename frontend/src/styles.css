@@ -1,0 +1,54 @@
+:root {
+  --paper: #e6f2ec;
+  --surface: #f6fbf8;
+  --ink: #10302a;
+  --muted: #4d6b62;
+  --rule: #b7d2c7;
+  --pink: #d81b60;
+  --ok: #0b7a5e;
+}
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+.app { display: grid; grid-template-columns: 320px 1fr; height: 100%; }
+.panel { padding: 1.25rem; overflow-y: auto; border-right: 1px solid var(--rule); }
+.panel h1 { margin: 0 0 .25rem; font-size: 1.5rem; letter-spacing: -.02em; }
+.map { height: 100%; width: 100%; }
+
+.status { margin: 0 0 1rem; font-weight: 600; color: var(--muted); }
+.status.live { color: var(--ok); }
+.status.reconnecting { color: var(--pink); }
+
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.chip {
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: .3rem .8rem; border-radius: 999px; cursor: pointer;
+  background: var(--surface); border: 2px solid var(--c); font-weight: 700;
+}
+.chip::before { content: ""; width: .7rem; height: .7rem; border-radius: 50%; background: var(--c); }
+.chip.off { opacity: .45; border-style: dashed; }
+.chip.off::before { background: transparent; border: 2px solid var(--c); }
+
+.buses { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.buses button {
+  width: 100%; display: grid; grid-template-columns: auto 1fr; gap: 0 .6rem; align-items: center;
+  text-align: left; padding: .6rem .8rem; cursor: pointer;
+  background: var(--surface); border: 1.5px solid var(--rule); border-radius: 12px;
+}
+.buses button.sel { border-color: var(--ink); }
+.buses .dot { width: .8rem; height: .8rem; border-radius: 50%; grid-row: span 2; }
+.buses .name { font-weight: 700; }
+.buses .meta { color: var(--muted); font-size: .88rem; }
+.empty { color: var(--muted); }
+
+@media (max-width: 720px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: 42% 58%; }
+  .panel { order: 2; border-right: 0; border-top: 1px solid var(--rule); }
+}

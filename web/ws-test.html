@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bus Tracker WebSocket test</title>
+<style>body{font:15px/1.5 ui-monospace,monospace;max-width:780px;margin:2rem auto;padding:0 1rem}
+#st{font-weight:700}li{margin:.2rem 0;white-space:pre-wrap}</style>
+<h1>WebSocket test</h1>
+<p>Status: <span id="st">connecting...</span></p>
+<p>Post a bus position with curl and a line appears below.</p>
+<ul id="log"></ul>
+<script>
+const log = document.getElementById('log'), st = document.getElementById('st');
+function connect() {
+  const ws = new WebSocket('ws://127.0.0.1:3000/ws');
+  ws.onopen = () => st.textContent = 'connected';
+  ws.onclose = () => { st.textContent = 'disconnected, retrying in 2s'; setTimeout(connect, 2000); };
+  ws.onmessage = e => {
+    const li = document.createElement('li');
+    li.textContent = new Date().toLocaleTimeString() + '  ' + e.data;
+    log.prepend(li);
+  };
+}
+connect();
+</script>
