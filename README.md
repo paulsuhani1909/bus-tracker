@@ -7,6 +7,10 @@ Built with Rust (Axum), Redis GEO, WebSockets and a React map.
 
 ![Bus Tracker map with buses moving along the campus routes](docs/screenshot-live.png)
 
+**Live demo:** https://bus-tracker-2alz.onrender.com
+
+The demo runs on a free Render instance, so the first load can take about a minute while it wakes up. Buses only move while the simulator is running.
+
 **Status:** working end to end, with tests in CI. Report positions with an API key, find buses
 near you, see arrival times at stops, or share your own phone's GPS as a bus.
 
