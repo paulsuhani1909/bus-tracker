@@ -158,3 +158,7 @@ simulator ──POST /api/location──▶ Rust (Axum) ──GEOADD──▶ Re
 
 GPS is simulated unless you use the phone page. There is one shared API key, not one per bus, and no
 rate limiting. Arrival times assume a bus keeps its current speed and ignore stops and traffic.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
