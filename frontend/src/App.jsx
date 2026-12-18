@@ -7,7 +7,7 @@ import routes from './routes.json';
 import stopsByRoute from './stops.json';
 import { API_URL } from './config.js';
 import {
-  agoText, arrivalsAt, buildLoop, distanceText, etaText, nearbyUrl,
+  agoText, arrivalsAt, buildLoop, demoBuses, distanceText, etaText, nearbyLocal, nearbyUrl,
   routeColor, routesBounds, sortedBuses, stopList,
 } from './busState.js';
 import { useBuses } from './useBuses.js';
@@ -87,7 +87,9 @@ function PickSpot({ active, onPick }) {
 }
 
 export default function App() {
-  const { buses, status, now } = useBuses();
+  const { buses: realBuses, status, now } = useBuses();
+  const forceDemo = useMemo(() => new URLSearchParams(window.location.search).has('demo'), []);
+  const [quietSince, setQuietSince] = useState(null);
   const [hidden, setHidden] = useState({}); // route name -> true when switched off
   const [selected, setSelected] = useState(null); // bus id
   const [selectedStop, setSelectedStop] = useState(null); // stop name
@@ -105,6 +107,16 @@ export default function App() {
     [],
   );
   const stops = useMemo(() => stopList(stopsByRoute, routes, loops), [loops]);
+
+  // Demo mode: when the server is up but nobody is reporting, drive simulated buses
+  // so the page is never empty. Real buses take over as soon as they appear.
+  const realCount = Object.keys(realBuses).length;
+  useEffect(() => {
+    if (realCount > 0 || status !== 'live') setQuietSince(null);
+    else setQuietSince((q) => q ?? Date.now());
+  }, [realCount, status]);
+  const demo = forceDemo ? realCount === 0 : quietSince !== null && now - quietSince > 5000;
+  const buses = useMemo(() => (demo ? demoBuses(loops, now) : realBuses), [demo, loops, now, realBuses]);
 
   const list = sortedBuses(buses);
   const shown = list.filter((b) => !hidden[b.route]);
@@ -143,9 +155,14 @@ export default function App() {
     const id = Date.now();
     setSearch({ id, lat, lon, radius: r, from, status: 'loading', results: [] });
     try {
-      const res = await fetch(nearbyUrl(API_URL, lat, lon, r));
-      if (!res.ok) throw new Error(String(res.status));
-      const results = await res.json();
+      let results;
+      if (demo) {
+        results = nearbyLocal(buses, lat, lon, r);
+      } else {
+        const res = await fetch(nearbyUrl(API_URL, lat, lon, r));
+        if (!res.ok) throw new Error(String(res.status));
+        results = await res.json();
+      }
       setSearch((s) => (s && s.id === id ? { ...s, status: 'done', results } : s));
     } catch {
       setSearch((s) =>
@@ -190,6 +207,7 @@ export default function App() {
             <p className={`say ${status}`} role="status">
               {status === 'live' && say ? say : STATUS_TEXT[status]}
             </p>
+            {demo && <p className="demo-tag">Demo: simulated buses</p>}
           </div>
         </header>
 
@@ -308,7 +326,7 @@ export default function App() {
           {list.length === 0 ? (
             <p className="note">
               {status === 'live'
-                ? 'No buses are reporting right now. Start the simulator to see some.'
+                ? 'No buses are reporting right now.'
                 : 'Waiting for the server.'}
             </p>
           ) : (

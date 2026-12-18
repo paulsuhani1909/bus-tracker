@@ -178,3 +178,46 @@ export function nearbyUrl(base, lat, lon, radiusM) {
 export function distanceText(metres) {
   return metres < 1000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(1)} km`;
 }
+
+/** The [lat, lon] reached after driving `d` metres round a loop (wraps around). */
+export function pointAtDistance(loop, d) {
+  const x = ((d % loop.length) + loop.length) % loop.length;
+  let i = 1;
+  while (i < loop.cum.length - 1 && loop.cum[i] < x) i++;
+  const seg = loop.cum[i] - loop.cum[i - 1] || 1;
+  const f = (x - loop.cum[i - 1]) / seg;
+  const [x0, y0] = loop.xy[i - 1];
+  const [x1, y1] = loop.xy[i];
+  return loop.toLatLon([x0 + (x1 - x0) * f, y0 + (y1 - y0) * f]);
+}
+
+/** Simulated buses for demo mode: evenly spaced round each loop at a steady speed. */
+export function demoBuses(loops, now, { perRoute = 2, speedKmh = 30 } = {}) {
+  const out = {};
+  const mps = speedKmh / 3.6;
+  for (const [route, loop] of Object.entries(loops)) {
+    for (let k = 0; k < perRoute; k++) {
+      const id = `${route.toLowerCase()}-bus-${k + 1}`;
+      const [lat, lon] = pointAtDistance(loop, (k / perRoute) * loop.length + (mps * now) / 1000);
+      out[id] = { bus_id: id, route, lat, lon, speed_kmh: speedKmh, seenAt: now };
+    }
+  }
+  return out;
+}
+
+/** Straight-line distance in metres between two [lat, lon] points. */
+export function haversineM(a, b) {
+  const rad = Math.PI / 180;
+  const dLat = (b[0] - a[0]) * rad;
+  const dLon = (b[1] - a[1]) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+}
+
+/** Same answer as the server's nearby search, worked out here (used in demo mode). */
+export function nearbyLocal(buses, lat, lon, radiusM) {
+  return Object.values(buses)
+    .map((b) => ({ bus_id: b.bus_id, route: b.route, distance_m: haversineM([lat, lon], [b.lat, b.lon]) }))
+    .filter((b) => b.distance_m <= radiusM)
+    .sort((a, b) => a.distance_m - b.distance_m);
+}

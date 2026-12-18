@@ -71,6 +71,7 @@ h2 { margin: 0 0 .7rem; font-size: 1.3rem; font-weight: 800; }
 .say.live { color: #0b7a5e; }
 .say.reconnecting { color: var(--bad); }
 
+.demo-tag { display: inline-block; margin: 6px 0 0; padding: 2px 10px; background: var(--yellow); border: 3px solid var(--ink); font-size: .85rem; font-weight: 800; }
 .card { padding: 20px 22px; background: var(--panel); box-shadow: var(--clay); }
 .card.sun { background: var(--sun); }
 .well { margin-top: 14px; }

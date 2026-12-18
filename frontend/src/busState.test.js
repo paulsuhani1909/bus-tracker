@@ -176,3 +176,24 @@ test('nearbyUrl and distanceText', () => {
   assert.equal(distanceText(320.4), '320 m');
   assert.equal(distanceText(1460), '1.5 km');
 });
+
+test('demo buses stay on the loop, move over time and keep their ids', async () => {
+  const { buildLoop, demoBuses, pointAtDistance, projectOnLoop, nearbyLocal } = await import('./busState.js');
+  const loop = buildLoop([[18.5, 73.8], [18.5, 73.82], [18.52, 73.82], [18.52, 73.8]]);
+  const loops = { R1: loop, R2: loop };
+  const a = demoBuses(loops, 0);
+  const b = demoBuses(loops, 60_000);
+  assert.deepEqual(Object.keys(a).sort(), ['r1-bus-1', 'r1-bus-2', 'r2-bus-1', 'r2-bus-2']);
+  assert.notEqual(a['r1-bus-1'].lat + a['r1-bus-1'].lon, b['r1-bus-1'].lat + b['r1-bus-1'].lon);
+  for (const bus of Object.values(b)) {
+    const p = projectOnLoop(loop, [bus.lat, bus.lon]);
+    assert.ok(p.offsetM < 5, `bus is ${p.offsetM} m off the route`);
+  }
+  // one full lap returns to the start
+  const [la, lo] = pointAtDistance(loop, 0);
+  const [lb, lp] = pointAtDistance(loop, loop.length);
+  assert.ok(Math.abs(la - lb) < 1e-9 && Math.abs(lo - lp) < 1e-9);
+  const near = nearbyLocal(a, 18.5, 73.8, 1000);
+  assert.ok(near.length > 0 && near.every((x) => x.distance_m <= 1000));
+  assert.deepEqual(near, [...near].sort((x, y) => x.distance_m - y.distance_m));
+});
