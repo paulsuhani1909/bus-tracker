@@ -2,6 +2,7 @@
 
     python3 simulator/simulate.py                 # 2 buses on each route
     python3 simulator/simulate.py --buses 3 --speed-kmh 40
+    API_KEY=my-secret python3 simulator/simulate.py   # when the server has an API key
 
 Routes live in routes.json as [lat, lon] waypoints. Each route is a loop: the last
 waypoint connects back to the first. Replace them with your own campus coordinates
@@ -11,6 +12,7 @@ Uses only the Python standard library.
 import argparse
 import json
 import math
+import os
 import sys
 import time
 import urllib.error
@@ -88,11 +90,14 @@ def make_buses(routes, per_route):
     return buses
 
 
-def post(url, payload):
+def post(url, payload, api_key=None):
+    headers = {"content-type": "application/json"}
+    if api_key:
+        headers["x-api-key"] = api_key
     req = urllib.request.Request(
         url.rstrip("/") + "/api/location",
         data=json.dumps(payload).encode(),
-        headers={"content-type": "application/json"},
+        headers=headers,
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=3) as resp:
@@ -103,6 +108,7 @@ def main(argv=None):
     here = Path(__file__).parent
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--url", default="http://127.0.0.1:3000", help="Bus Tracker server (default %(default)s)")
+    p.add_argument("--api-key", default=os.environ.get("API_KEY", ""), help="X-API-Key for the server (default: the API_KEY environment variable)")
     p.add_argument("--routes", default=str(here / "routes.json"), help="routes file (default routes.json)")
     p.add_argument("--buses", type=int, default=2, help="buses per route (default %(default)s)")
     p.add_argument("--speed-kmh", type=float, default=30.0, help="bus speed (default %(default)s)")
@@ -125,10 +131,15 @@ def main(argv=None):
             for bus in buses:
                 bus.advance(dt, args.speed_kmh)
                 try:
-                    post(args.url, bus.payload(args.speed_kmh))
+                    post(args.url, bus.payload(args.speed_kmh), args.api_key)
                     if failing:
                         print("Server is back.")
                         failing = False
+                except urllib.error.HTTPError as e:
+                    if e.code == 401:
+                        print("The server rejected the API key (401). Pass --api-key or set API_KEY.")
+                        return 1
+                    print(f"The server answered {e.code} for {bus.bus_id}.")
                 except (urllib.error.URLError, OSError) as e:
                     if not failing:
                         print(f"Cannot reach {args.url} ({e}). Will keep trying.")

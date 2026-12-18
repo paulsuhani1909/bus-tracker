@@ -3,9 +3,12 @@
     "Nigdi": [18.6500, 73.7690],
     "Baner": [18.5590, 73.7790],
     "Morwadi": [18.6290, 73.7960],
-    "Akurdi": [18.6470, 73.7750]
+    "Akurdi": [18.6470, 73.7750],
+    "Wakad": [18.5984, 73.7600],
+    "Hinjewadi": [18.5912, 73.7380]
   },
   "routes": {
-    "R1": ["Nigdi", "Baner", "Morwadi", "Akurdi"]
+    "R1": ["Nigdi", "Baner", "Morwadi", "Akurdi"],
+    "R2": ["Akurdi", "Wakad", "Hinjewadi", "Baner"]
   }
 }

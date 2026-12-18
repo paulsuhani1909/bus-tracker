@@ -1,0 +1,22 @@
+# Deploy blueprint for Render (render.com): one web service plus a Redis-compatible store.
+# The server hands out the map page itself, so there is only one thing to host.
+services:
+  - type: web
+    name: bus-tracker
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: bus-redis
+          property: connectionString
+      - key: API_KEY
+        generateValue: true   # Render invents a random key. Read it in the service's Environment tab.
+
+  - type: keyvalue
+    name: bus-redis
+    plan: free
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: []           # only services in your own Render account can reach it

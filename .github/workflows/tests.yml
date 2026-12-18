@@ -7,11 +7,25 @@ on:
 jobs:
   rust:
     runs-on: ubuntu-latest
+    # A real Redis for the end-to-end tests in tests/api.rs
+    services:
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      REDIS_URL: redis://127.0.0.1:6379
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test
+      - name: Unit and end-to-end tests
+        run: cargo test -- --include-ignored
 
   simulator:
     runs-on: ubuntu-latest
@@ -29,7 +43,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm install
+        working-directory: frontend
       - run: npm test
+        working-directory: frontend
+      - name: The map builds
+        run: npm run build
         working-directory: frontend
       - name: Route files match
         run: cmp simulator/routes.json frontend/src/routes.json

@@ -92,6 +92,7 @@ class PostTests(unittest.TestCase):
 
             def do_POST(self):
                 seen["path"] = self.path
+                seen["key"] = self.headers.get("x-api-key")
                 seen["body"] = json.loads(self.rfile.read(int(self.headers["content-length"])))
                 self.send_response(204)
                 self.end_headers()
@@ -106,6 +107,48 @@ class PostTests(unittest.TestCase):
         self.assertEqual(status, 204)
         self.assertEqual(seen["path"], "/api/location")
         self.assertEqual(seen["body"], {"bus_id": "b1"})
+        self.assertIsNone(seen["key"])  # no key given, no header sent
+
+    def test_post_sends_the_api_key_header(self):
+        seen = {}
+
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                seen["key"] = self.headers.get("x-api-key")
+                self.rfile.read(int(self.headers["content-length"]))
+                self.send_response(204)
+                self.end_headers()
+
+        srv = HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            simulate.post(f"http://127.0.0.1:{srv.server_port}", {"bus_id": "b1"}, "s3cret")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        self.assertEqual(seen["key"], "s3cret")
+
+    def test_main_stops_when_the_key_is_rejected(self):
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers["content-length"]))
+                self.send_response(401)
+                self.end_headers()
+
+        srv = HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            code = simulate.main(["--url", f"http://127.0.0.1:{srv.server_port}", "--interval", "0.1"])
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        self.assertEqual(code, 1)
 
 
 if __name__ == "__main__":

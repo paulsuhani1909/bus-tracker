@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 import { applyMessage, pruneStale } from './busState.js';
-
-// Override with VITE_WS_URL when the server is not on this machine.
-const WS_URL = import.meta.env.VITE_WS_URL || `ws://${window.location.hostname}:3000/ws`;
+import { WS_URL } from './config.js';
 
 /** Live buses from the server, plus connection status and the current time (ticks every second). */
 export function useBuses() {

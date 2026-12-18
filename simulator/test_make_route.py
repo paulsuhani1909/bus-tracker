@@ -80,6 +80,21 @@ class BuildTests(unittest.TestCase):
                 self.assertTrue(-85 < lat < 85 and -180 < lon < 180)
 
 
+class RouteStopsTests(unittest.TestCase):
+    def test_lists_stops_in_driving_order_with_places(self):
+        out = make_route.route_stops(CONFIG)
+        self.assertEqual(list(out), list(CONFIG["routes"]))
+        first = CONFIG["routes"]["R1"][0]
+        self.assertEqual(out["R1"][0], {"name": first, "lat": CONFIG["stops"][first][0], "lon": CONFIG["stops"][first][1]})
+
+    def test_real_stops_file_has_two_routes_that_share_stops(self):
+        config = json.loads((Path(__file__).parent / "stops.json").read_text())
+        self.assertGreaterEqual(len(config["routes"]), 2)
+        out = make_route.route_stops(config)
+        names = [{s["name"] for s in stops} for stops in out.values()]
+        self.assertTrue(names[0] & names[1])
+
+
 class EndToEndTests(unittest.TestCase):
     def test_script_talks_to_a_routing_server_and_writes_files(self):
         body = {"code": "Ok", "routes": [{"geometry": {"coordinates": [
@@ -104,9 +119,13 @@ class EndToEndTests(unittest.TestCase):
                 stops = Path(d, "stops.json")
                 stops.write_text(json.dumps(CONFIG))
                 out1, out2 = Path(d, "a.json"), Path(d, "b.json")
+                stops_out = Path(d, "stops_out.json")
                 code = make_route.main(["--stops", str(stops), "--osrm", f"http://127.0.0.1:{srv.server_port}",
-                                        "--out", str(out1), str(out2)])
+                                        "--out", str(out1), str(out2), "--stops-out", str(stops_out)])
                 self.assertEqual(code, 0)
+                stop_list = json.loads(stops_out.read_text())
+                self.assertEqual([s["name"] for s in stop_list["R1"]], list(CONFIG["routes"]["R1"]))
+                self.assertEqual(stop_list["R1"][0]["lat"], 18.5)
                 routes = json.loads(out1.read_text())
                 self.assertEqual(out1.read_text(), out2.read_text())
                 self.assertEqual(routes["R1"][0], [18.5, 73.8])
@@ -121,7 +140,8 @@ class EndToEndTests(unittest.TestCase):
             stops = Path(d, "stops.json")
             stops.write_text(json.dumps(CONFIG))
             self.assertEqual(make_route.main(["--stops", str(stops), "--osrm", "http://127.0.0.1:9",
-                                              "--out", str(Path(d, "x.json"))]), 1)
+                                              "--out", str(Path(d, "x.json")),
+                                              "--stops-out", str(Path(d, "s.json"))]), 1)
 
 
 if __name__ == "__main__":

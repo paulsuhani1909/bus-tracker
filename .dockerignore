@@ -1,0 +1,9 @@
+target
+.git
+.github
+**/node_modules
+frontend/dist
+docs
+**/__pycache__
+.DS_Store
+.env

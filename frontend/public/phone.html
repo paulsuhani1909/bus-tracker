@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Share my location - Bus Tracker</title>
+    <style>
+      :root {
+        --base: #e3e7ee; --light: #ffffff; --dark: #b4bccb; --ink: #25314a; --muted: #56627b;
+        --accent: #2f5bd9; --ok: #0b7a5e; --bad: #b3261e;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --base: #262b36; --light: #313845; --dark: #1a1d25; --ink: #e7ebf4; --muted: #a2adc3; --accent: #7c9bff; --ok: #4cd1a4; --bad: #ff8a80; }
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px;
+        background: var(--base); color: var(--ink); font: 400 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+      main { width: min(420px, 100%); padding: 28px 24px; border-radius: 28px; background: var(--base);
+        box-shadow: 10px 10px 22px var(--dark), -10px -10px 22px var(--light); }
+      h1 { margin: 0 0 4px; font-size: 1.5rem; letter-spacing: -0.02em; }
+      p.lead { margin: 0 0 20px; color: var(--muted); }
+      label { display: block; margin: 14px 0 6px; font-weight: 600; font-size: .92rem; }
+      input { width: 100%; padding: 12px 16px; border: 0; border-radius: 14px; background: var(--base); color: var(--ink); font: inherit;
+        box-shadow: inset 4px 4px 9px var(--dark), inset -4px -4px 9px var(--light); }
+      :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+      button { width: 100%; margin-top: 22px; padding: 14px; border: 0; border-radius: 16px; cursor: pointer; font: inherit; font-weight: 700;
+        color: var(--ink); background: var(--base); box-shadow: 6px 6px 14px var(--dark), -6px -6px 14px var(--light); }
+      button:active, button[aria-pressed="true"] { box-shadow: inset 4px 4px 9px var(--dark), inset -4px -4px 9px var(--light); color: var(--accent); }
+      .status { min-height: 3em; margin: 18px 0 0; padding: 12px 16px; border-radius: 14px; color: var(--muted);
+        box-shadow: inset 3px 3px 7px var(--dark), inset -3px -3px 7px var(--light); }
+      .status.ok { color: var(--ok); } .status.bad { color: var(--bad); }
+      small { display: block; margin-top: 14px; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Share my location</h1>
+      <p class="lead">Your phone's GPS becomes a bus on the map.</p>
+
+      <label for="busId">Bus name</label>
+      <input id="busId" autocomplete="off" autocapitalize="off" spellcheck="false" />
+      <label for="route">Route</label>
+      <input id="route" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+      <label for="key">API key (if the server has one)</label>
+      <input id="key" type="password" autocomplete="off" />
+      <label for="server">Server address</label>
+      <input id="server" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" />
+
+      <button id="toggle" type="button" aria-pressed="false">Start sharing</button>
+      <p id="status" class="status" role="status" aria-live="polite">Not sharing yet.</p>
+      <small>Keep this page open and the screen on while you travel. Press Stop sharing when you get off.</small>
+    </main>
+    <script type="module" src="phone.js"></script>
+  </body>
+</html>

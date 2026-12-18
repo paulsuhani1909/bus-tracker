@@ -81,3 +81,98 @@ test('routesBounds covers every point', () => {
   assert.deepEqual(b, [[10, 18], [12, 25]]);
   assert.equal(routesBounds({}).length, 2);
 });
+
+// ---- stops, arrivals, nearby ----
+import {
+  arrivalsAt, buildLoop, distanceText, etaSeconds, etaText, nearbyUrl, projectOnLoop, stopList,
+} from './busState.js';
+
+// A rectangle about 1.05 km wide and 1.1 km tall. Corners in order: SW, SE, NE, NW.
+const SQUARE = [[18.5, 73.85], [18.5, 73.86], [18.51, 73.86], [18.51, 73.85]];
+const loop = buildLoop(SQUARE);
+const near = (a, b, pct = 0.02) => assert.ok(Math.abs(a - b) <= Math.abs(b) * pct + 1, `${a} vs ${b}`);
+
+test('loop length is the perimeter', () => {
+  near(loop.length, 2 * 1055 + 2 * 1106, 0.03);
+});
+
+test('projectOnLoop finds the distance along the route', () => {
+  assert.ok(projectOnLoop(loop, [18.5, 73.85]).along < 1);
+  near(projectOnLoop(loop, [18.5, 73.86]).along, 1055, 0.03); // SE corner
+  near(projectOnLoop(loop, [18.505, 73.86]).along, 1055 + 553, 0.03); // half way up the east side
+});
+
+test('projectOnLoop snaps a point that is off the road and says how far off', () => {
+  const p = projectOnLoop(loop, [18.5, 73.855]); // on the south side
+  const off = projectOnLoop(loop, [18.4995, 73.855]); // about 55 m south of it
+  near(off.along, p.along, 0.01);
+  assert.ok(off.offsetM > 40 && off.offsetM < 70);
+  assert.ok(Math.abs(off.point[0] - 18.5) < 1e-4);
+});
+
+test('eta: the bus drives forward to the stop', () => {
+  const stopAlong = projectOnLoop(loop, [18.5, 73.86]).along; // SE corner
+  const bus = { lat: 18.5, lon: 73.85, speed_kmh: 36 }; // 10 m/s, at the start
+  near(etaSeconds(loop, stopAlong, bus), 105.5, 0.03);
+});
+
+test('eta: a bus that just passed the stop must go all the way round', () => {
+  const stopAlong = projectOnLoop(loop, [18.5, 73.86]).along;
+  const bus = { lat: 18.505, lon: 73.86, speed_kmh: 36 }; // half way up the east side
+  near(etaSeconds(loop, stopAlong, bus), (loop.length - 553) / 10, 0.03);
+});
+
+test('eta: a bus standing at the stop is arriving', () => {
+  const stopAlong = projectOnLoop(loop, [18.5, 73.86]).along;
+  assert.ok(etaSeconds(loop, stopAlong, { lat: 18.5, lon: 73.86, speed_kmh: 30 }) < 5);
+});
+
+test('eta: a stopped bus uses the fallback speed instead of dividing by zero', () => {
+  const stopAlong = projectOnLoop(loop, [18.5, 73.86]).along;
+  const s = etaSeconds(loop, stopAlong, { lat: 18.5, lon: 73.85, speed_kmh: 0 });
+  assert.ok(Number.isFinite(s));
+  near(s, 1055 / (20 / 3.6), 0.03);
+});
+
+test('etaText', () => {
+  assert.equal(etaText(10), 'arriving');
+  assert.equal(etaText(60), '1 min');
+  assert.equal(etaText(200), '3 min');
+  assert.equal(etaText(99999), '60+ min');
+});
+
+const STOPS = {
+  R1: [{ name: 'A', lat: 18.5, lon: 73.85 }, { name: 'B', lat: 18.5, lon: 73.86 }],
+  R2: [{ name: 'B', lat: 18.5, lon: 73.86 }, { name: 'C', lat: 18.51, lon: 73.86 }],
+  R9: [{ name: 'Z', lat: 18.51, lon: 73.85 }], // no such route in routes.json
+};
+const ROUTES = { R1: SQUARE, R2: SQUARE };
+const LOOPS = { R1: loop, R2: loop };
+
+test('stopList merges shared stops and skips routes that are not drawn', () => {
+  const list = stopList(STOPS, ROUTES, LOOPS);
+  assert.deepEqual(list.map((s) => s.name).sort(), ['A', 'B', 'C']);
+  assert.deepEqual(list.find((s) => s.name === 'B').routes, ['R1', 'R2']);
+});
+
+test('arrivalsAt lists buses of every route through the stop, soonest first', () => {
+  const buses = [
+    { bus_id: 'r1-a', route: 'R1', lat: 18.5, lon: 73.85, speed_kmh: 36 }, // 105 s away
+    { bus_id: 'r2-a', route: 'R2', lat: 18.5, lon: 73.855, speed_kmh: 36 }, // about 53 s away
+    { bus_id: 'other', route: 'R3', lat: 18.5, lon: 73.85, speed_kmh: 36 }, // not on these routes
+  ];
+  const a = arrivalsAt('B', STOPS, LOOPS, buses);
+  assert.deepEqual(a.map((x) => x.bus_id), ['r2-a', 'r1-a']);
+  assert.ok(a[0].seconds < a[1].seconds);
+  assert.deepEqual(arrivalsAt('A', STOPS, LOOPS, [buses[1]]), []); // A is only on R1
+});
+
+test('nearbyUrl and distanceText', () => {
+  assert.equal(
+    nearbyUrl('http://x:3000', 18.5, 73.8, 2000.4),
+    'http://x:3000/api/buses/nearby?lat=18.500000&lon=73.800000&radius_m=2000',
+  );
+  assert.ok(nearbyUrl('', 1, 2, 500).startsWith('/api/buses/nearby?'));
+  assert.equal(distanceText(320.4), '320 m');
+  assert.equal(distanceText(1460), '1.5 km');
+});

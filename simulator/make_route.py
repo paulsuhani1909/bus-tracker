@@ -4,7 +4,8 @@
 
 Reads the stops in stops.json and asks the free OSRM routing service
 (OpenStreetMap data) for the driving route that visits them in order and then
-returns to the first stop. Writes simulator/routes.json and frontend/src/routes.json.
+returns to the first stop. Writes simulator/routes.json and frontend/src/routes.json,
+plus frontend/src/stops.json (the stop names and places, used for the arrival times).
 
 The stop coordinates are approximate. The router snaps each one to the nearest
 road. To move a stop, edit its [lat, lon] in stops.json (right-click the spot in
@@ -93,12 +94,22 @@ def build_routes(config, base, fetch=fetch_route, tolerance_m=4.0):
     return routes
 
 
+def route_stops(config):
+    """{route: [{"name", "lat", "lon"}, ...]} in driving order, for the map's stop markers."""
+    stops = config["stops"]
+    return {
+        name: [{"name": s, "lat": stops[s][0], "lon": stops[s][1]} for s in stop_names]
+        for name, stop_names in config["routes"].items()
+    }
+
+
 def main(argv=None):
     here = Path(__file__).parent
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--stops", default=str(here / "stops.json"))
     p.add_argument("--osrm", default=DEFAULT_OSRM, help="routing server (default %(default)s)")
     p.add_argument("--out", nargs="+", default=[str(here / "routes.json"), str(here.parent / "frontend" / "src" / "routes.json")])
+    p.add_argument("--stops-out", default=str(here.parent / "frontend" / "src" / "stops.json"), help="where to write the stop list for the map")
     args = p.parse_args(argv)
 
     config = json.loads(Path(args.stops).read_text())
@@ -114,9 +125,10 @@ def main(argv=None):
     text = json.dumps(routes, indent=1)
     for path in args.out:
         Path(path).write_text(text)
+    Path(args.stops_out).write_text(json.dumps(route_stops(config), indent=1))
     for name, pts in routes.items():
         print(f"{name}: {len(pts)} points, {' > '.join(config['routes'][name])} > {config['routes'][name][0]}")
-    print("Wrote " + " and ".join(args.out))
+    print("Wrote " + ", ".join(args.out + [args.stops_out]))
     return 0
 
 

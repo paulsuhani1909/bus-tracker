@@ -1,0 +1,46 @@
+{
+ "R1": [
+  {
+   "name": "Nigdi",
+   "lat": 18.65,
+   "lon": 73.769
+  },
+  {
+   "name": "Baner",
+   "lat": 18.559,
+   "lon": 73.779
+  },
+  {
+   "name": "Morwadi",
+   "lat": 18.629,
+   "lon": 73.796
+  },
+  {
+   "name": "Akurdi",
+   "lat": 18.647,
+   "lon": 73.775
+  }
+ ],
+ "R2": [
+  {
+   "name": "Akurdi",
+   "lat": 18.647,
+   "lon": 73.775
+  },
+  {
+   "name": "Wakad",
+   "lat": 18.5984,
+   "lon": 73.76
+  },
+  {
+   "name": "Hinjewadi",
+   "lat": 18.5912,
+   "lon": 73.738
+  },
+  {
+   "name": "Baner",
+   "lat": 18.559,
+   "lon": 73.779
+  }
+ ]
+}
