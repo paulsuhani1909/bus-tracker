@@ -5,7 +5,7 @@ Redis GEO, and a map shows where they are right now.
 
 Built with Rust (Axum), Redis GEO, WebSockets and a React map.
 
-![Bus Tracker map with buses moving along the campus routes](docs/screenshot.png)
+![Bus Tracker map with buses moving along the campus routes](docs/screenshot-live.png)
 
 **Status:** working end to end, with tests in CI. Report positions with an API key, find buses
 near you, see arrival times at stops, or share your own phone's GPS as a bus.
